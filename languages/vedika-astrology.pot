@@ -2,7 +2,7 @@
 # This file is distributed under the same license as the Vedika Astrology plugin.
 msgid ""
 msgstr ""
-"Project-Id-Version: Vedika Astrology 1.0.0\n"
+"Project-Id-Version: Vedika Astrology 1.0.3\n"
 "Report-Msgid-Bugs-To: https://vedika.io/support\n"
 "POT-Creation-Date: 2026-05-13 00:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -51,6 +51,18 @@ msgstr ""
 
 #: includes/class-vedika-shortcodes.php
 msgid "Powered by Vedika AI"
+msgstr ""
+
+#: includes/class-vedika-admin.php
+msgid "Public credits"
+msgstr ""
+
+#: includes/class-vedika-admin.php
+msgid "Display \"Powered by Vedika AI\" credits on the public website."
+msgstr ""
+
+#: includes/class-vedika-admin.php
+msgid "Optional and off by default. All plugin features work with credits turned off."
 msgstr ""
 
 #: includes/class-vedika-shortcodes.php
@@ -414,19 +426,11 @@ msgid "API Usage"
 msgstr ""
 
 #: includes/class-vedika-admin.php
-msgid "Total Queries"
-msgstr ""
-
-#: includes/class-vedika-admin.php
-msgid "This Month"
+msgid "Queries (last 30 days)"
 msgstr ""
 
 #: includes/class-vedika-admin.php
 msgid "Wallet Balance"
-msgstr ""
-
-#: includes/class-vedika-admin.php
-msgid "Plan"
 msgstr ""
 
 #: blocks/horoscope/edit.js
