@@ -13,15 +13,15 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-$sign   = isset( $attributes['sign'] )   ? sanitize_text_field( $attributes['sign'] )   : 'aries';
-$period = isset( $attributes['period'] ) ? sanitize_text_field( $attributes['period'] ) : 'daily';
-$lang   = isset( $attributes['lang'] )   ? sanitize_text_field( $attributes['lang'] )   : '';
+$vedika_sign   = isset( $attributes['sign'] )   ? sanitize_text_field( $attributes['sign'] )   : 'aries';
+$vedika_period = isset( $attributes['period'] ) ? sanitize_text_field( $attributes['period'] ) : 'daily';
+$vedika_lang   = isset( $attributes['lang'] )   ? sanitize_text_field( $attributes['lang'] )   : '';
 
 echo do_shortcode(
     sprintf(
         '[vedika_horoscope sign="%s" period="%s" lang="%s"]',
-        esc_attr( $sign ),
-        esc_attr( $period ),
-        esc_attr( $lang )
+        esc_attr( $vedika_sign ),
+        esc_attr( $vedika_period ),
+        esc_attr( $vedika_lang )
     )
 );

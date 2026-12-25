@@ -58,16 +58,17 @@ class Vedika_API {
     }
 
     /**
-     * Check if the API key is valid by hitting the health endpoint.
+     * Validate credentials using the authenticated, non-product wallet read.
+     * The public health endpoint does not authenticate API keys.
      *
      * @param string $key API key to test.
      * @return bool|WP_Error
      */
     public function validate_api_key( $key ) {
-        $response = wp_remote_get( VEDIKA_API_BASE_URL . '/ping', array(
+        $response = wp_remote_get( VEDIKA_API_BASE_URL . '/api/v1/usage/wallet-balance', array(
             'headers' => array(
-                'x-api-key' => $key,
-                'Accept'    => 'application/json',
+                'Authorization' => 'Bearer ' . $key,
+                'Accept'        => 'application/json',
             ),
             'timeout' => 10,
         ) );
@@ -77,7 +78,8 @@ class Vedika_API {
         }
 
         $code = wp_remote_retrieve_response_code( $response );
-        return ( $code >= 200 && $code < 300 );
+        $data = json_decode( wp_remote_retrieve_body( $response ), true );
+        return $code >= 200 && $code < 300 && is_array( $data ) && true === ( $data['success'] ?? false );
     }
 
     // -------------------------------------------------------------------------
@@ -95,6 +97,15 @@ class Vedika_API {
     public function get_daily_horoscope( $sign, $lang = '', $period = 'daily' ) {
         $sign = strtolower( sanitize_text_field( $sign ) );
         $lang = $lang ?: $this->default_language;
+
+        // Only supported values are accepted.
+        $signs = array( 'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces' );
+        if ( ! in_array( $sign, $signs, true ) ) {
+            return new WP_Error( 'vedika_invalid_sign', __( 'Invalid zodiac sign.', 'vedika-astrology' ) );
+        }
+        $languages = array( 'en', 'hi', 'ta', 'te', 'kn', 'ml', 'mr', 'gu', 'bn', 'pa', 'or', 'as', 'ur', 'ne', 'sa' );
+        $lang      = in_array( $lang, $languages, true ) ? $lang : 'en';
+        $period    = in_array( $period, array( 'daily', 'weekly', 'monthly' ), true ) ? $period : 'daily';
 
         $cache_key = "vedika_horoscope_{$sign}_{$period}_{$lang}";
         $cached    = get_transient( $cache_key );
@@ -132,7 +143,7 @@ class Vedika_API {
         }
 
         if ( $this->has_api_key() ) {
-            $url = VEDIKA_API_BASE_URL . '/v2/astrology/tarot/card-of-the-day';
+            $url = VEDIKA_API_BASE_URL . '/v2/tarot/card-of-the-day';
         } else {
             $url = VEDIKA_SANDBOX_BASE . '/tarot/card-of-the-day';
         }
@@ -167,7 +178,7 @@ class Vedika_API {
         }
 
         $url = add_query_arg( array(
-            'date'      => $date,
+            'date'      => rawurlencode( $date ),
             'latitude'  => $lat,
             'longitude' => $lng,
             'include'   => 'sunrise,muhurta,festivals',
@@ -233,7 +244,7 @@ class Vedika_API {
         if ( $this->has_api_key() ) {
             $url = VEDIKA_API_BASE_URL . '/v2/astrology/kundli-match';
         } else {
-            $url = VEDIKA_SANDBOX_BASE . '/matching/ashtakoot';
+            $url = VEDIKA_SANDBOX_BASE . '/astrology/kundli-match';
         }
 
         $result = $this->post( $url, array(
@@ -280,16 +291,25 @@ class Vedika_API {
     }
 
     /**
-     * Get API usage statistics (requires API key).
+     * Get API usage statistics (requires API key). These are the usage routes an
+     * API key may read; /api/billing/* needs a signed-in dashboard session.
      *
-     * @return array|WP_Error
+     * @return array|WP_Error totalQueries (last 30 days) and walletBalance (cents).
      */
     public function get_usage_stats() {
         if ( ! $this->has_api_key() ) {
             return new WP_Error( 'no_api_key', __( 'API key required for usage stats.', 'vedika-astrology' ) );
         }
 
-        return $this->get( VEDIKA_API_BASE_URL . '/api/billing/usage' );
+        $stats = $this->get( VEDIKA_API_BASE_URL . '/api/v1/usage/summary' );
+        if ( is_wp_error( $stats ) ) {
+            return $stats;
+        }
+        $wallet = $this->get( VEDIKA_API_BASE_URL . '/api/v1/usage/wallet' );
+        if ( ! is_wp_error( $wallet ) && isset( $wallet['balance'] ) ) {
+            $stats['walletBalance'] = $wallet['balance'];
+        }
+        return $stats;
     }
 
     // -------------------------------------------------------------------------
@@ -307,6 +327,11 @@ class Vedika_API {
             'headers' => $this->build_headers(),
             'timeout' => 15,
         );
+
+        $limited = $this->over_daily_limit( $url );
+        if ( $limited ) {
+            return $limited;
+        }
 
         $response = wp_remote_get( $url, $args );
         return $this->handle_response( $response );
@@ -326,8 +351,45 @@ class Vedika_API {
             'timeout' => 30,
         );
 
+        $limited = $this->over_daily_limit( $url );
+        if ( $limited ) {
+            return $limited;
+        }
+
         $response = wp_remote_post( $url, $args );
         return $this->handle_response( $response );
+    }
+
+    /**
+     * Count one paid request and refuse it past the site's daily limit.
+     * This bounds what the site's forms can spend in a day.
+     * One SQL statement adds the count, so simultaneous requests cannot slip past it.
+     *
+     * @param string $url Request URL; the free account reads under /usage/ are not counted.
+     * @return WP_Error|null
+     */
+    private function over_daily_limit( $url ) {
+        global $wpdb;
+
+        if ( ! $this->has_api_key() || false !== strpos( $url, '/api/v1/usage/' ) ) {
+            return null;
+        }
+        $limit = (int) apply_filters( 'vedika_daily_request_limit', 1000 );
+        if ( $limit <= 0 ) {
+            return null;
+        }
+
+        $name = 'vedika_calls_' . gmdate( 'Ymd' );
+        $wpdb->query( $wpdb->prepare( "INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, 1, 'no') ON DUPLICATE KEY UPDATE option_value = option_value + 1", $name ) );
+        $count = (int) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $name ) );
+
+        if ( 1 === $count ) {
+            $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s AND option_name <> %s", $wpdb->esc_like( 'vedika_calls_' ) . '%', $name ) );
+        }
+
+        return $count > $limit
+            ? new WP_Error( 'vedika_daily_limit', __( 'Unable to process request. Please try again.', 'vedika-astrology' ) )
+            : null;
     }
 
     /**
@@ -343,7 +405,7 @@ class Vedika_API {
         );
 
         if ( $this->has_api_key() ) {
-            $headers['x-api-key'] = $this->api_key;
+            $headers['Authorization'] = 'Bearer ' . $this->api_key;
         }
 
         if ( $json ) {

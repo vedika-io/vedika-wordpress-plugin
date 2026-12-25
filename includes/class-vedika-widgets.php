@@ -30,15 +30,15 @@ class Vedika_Horoscope_Widget extends WP_Widget {
         $title = ! empty( $instance['title'] ) ? $instance['title'] : __( 'Daily Horoscope', 'vedika-astrology' );
         $title = apply_filters( 'widget_title', $title, $instance, $this->id_base );
 
-        echo $args['before_widget'];
+        echo wp_kses_post( $args['before_widget'] );
 
         if ( $title ) {
-            echo $args['before_title'] . esc_html( $title ) . $args['after_title'];
+            echo wp_kses_post( $args['before_title'] ) . esc_html( $title ) . wp_kses_post( $args['after_title'] );
         }
 
         echo do_shortcode( '[vedika_horoscope sign="' . esc_attr( $sign ) . '"]' );
 
-        echo $args['after_widget'];
+        echo wp_kses_post( $args['after_widget'] );
     }
 
     public function form( $instance ) {
@@ -95,15 +95,15 @@ class Vedika_Tarot_Widget extends WP_Widget {
         $title = ! empty( $instance['title'] ) ? $instance['title'] : __( 'Tarot Card of the Day', 'vedika-astrology' );
         $title = apply_filters( 'widget_title', $title, $instance, $this->id_base );
 
-        echo $args['before_widget'];
+        echo wp_kses_post( $args['before_widget'] );
 
         if ( $title ) {
-            echo $args['before_title'] . esc_html( $title ) . $args['after_title'];
+            echo wp_kses_post( $args['before_title'] ) . esc_html( $title ) . wp_kses_post( $args['after_title'] );
         }
 
         echo do_shortcode( '[vedika_tarot]' );
 
-        echo $args['after_widget'];
+        echo wp_kses_post( $args['after_widget'] );
     }
 
     public function form( $instance ) {
@@ -148,15 +148,15 @@ class Vedika_Panchang_Widget extends WP_Widget {
         $lat = ! empty( $instance['lat'] ) ? $instance['lat'] : '28.6139';
         $lng = ! empty( $instance['lng'] ) ? $instance['lng'] : '77.209';
 
-        echo $args['before_widget'];
+        echo wp_kses_post( $args['before_widget'] );
 
         if ( $title ) {
-            echo $args['before_title'] . esc_html( $title ) . $args['after_title'];
+            echo wp_kses_post( $args['before_title'] ) . esc_html( $title ) . wp_kses_post( $args['after_title'] );
         }
 
         echo do_shortcode( '[vedika_panchang lat="' . esc_attr( $lat ) . '" lng="' . esc_attr( $lng ) . '"]' );
 
-        echo $args['after_widget'];
+        echo wp_kses_post( $args['after_widget'] );
     }
 
     public function form( $instance ) {

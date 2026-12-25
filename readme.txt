@@ -1,19 +1,19 @@
 === Vedika Astrology ===
 Contributors: vedikaintelligence
 Donate link: https://vedika.io
-Tags: astrology, horoscope, tarot, kundali, numerology, panchang, zodiac, birth chart, compatibility
+Tags: astrology, horoscope, tarot, numerology, panchang
 Requires at least: 6.0
-Tested up to: 6.7
-Stable tag: 1.0.0
+Tested up to: 7.2
+Stable tag: 1.0.3
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Add astrology, tarot, numerology, horoscope, panchang, and birth chart features to your WordPress site. Powered by the Vedika API.
+Add astrology, tarot, numerology, horoscope, panchang, and birth chart features to your WordPress site. Connects to the Vedika API.
 
 == Description ==
 
-**Vedika Astrology** brings professional-grade astrology features to any WordPress site. No coding required.
+**Vedika Astrology** adds astrology features to your WordPress site using shortcodes, widgets, and blocks.
 
 Drop in a shortcode or Gutenberg block and immediately offer your visitors:
 
@@ -39,6 +39,7 @@ The plugin works out of the box using free sandbox endpoints with sample data. N
 * **Responsive design** works on all screen sizes
 * **Clean HTML output** with vedika- prefixed CSS classes that do not conflict with your theme
 * **Settings page** under Settings > Vedika API for easy configuration
+* **Optional public credits** are off by default, including on existing installations. Enable them explicitly under Settings > Vedika API > Public credits; all features work with credits off.
 
 = Shortcodes =
 
@@ -52,18 +53,30 @@ The plugin works out of the box using free sandbox endpoints with sample data. N
 
 = About Vedika AI =
 
-Vedika provides an astrology intelligence API covering Vedic, Western, and KP astrology systems, backed by XALEN Ephemeris calculations.
+Vedika Intelligence provides API operations for Vedic, Western, and KP astrology. Configure your API key in Settings > Vedika API, or start with the documented sandbox sample data.
 
 Learn more at [vedika.io](https://vedika.io).
 
-= Third-Party Service =
+== External services ==
 
-This plugin connects to the Vedika API (https://api.vedika.io) to provide astrology calculations, horoscope predictions, and tarot readings. When using this plugin, the following data may be transmitted to Vedika's servers:
+This plugin connects to one external service: the Vedika API, operated by Vedika Intelligence, at https://api.vedika.io. Requests are made from your WordPress server, not from the visitor's browser. The service is needed to produce the astrology content the plugin shows.
 
-* Birth date, time, and location coordinates (for chart calculations)
-* Names (for compatibility and FLAMES calculations)
+= What is sent, and when =
 
-By using this plugin, you agree to Vedika's:
+* Horoscope and tarot widgets: the zodiac sign, period (daily, weekly or monthly) and language, each time a widget is shown and the cached copy has expired.
+* Panchang: the date and the latitude and longitude of the location you configure or set in the shortcode.
+* Birth chart form: the birth date and time, latitude, longitude and timezone that a visitor enters, when they submit the form.
+* Compatibility form: the birth details and names of the two people that a visitor enters, when they submit the form.
+* Numerology form: the name and birth date that a visitor enters, when they submit the form.
+* If you save a Vedika API key under Settings > Vedika API, the key is sent as an Authorization header with each request, and once when you save it so the plugin can check it. The key is stored in your WordPress options and is never printed into the page.
+* Without a key, requests go to the keyless sandbox at https://api.vedika.io/sandbox and return sample data.
+
+Requests also carry the plugin name and version in the User-Agent header. The plugin sends no other data about your site or its users, and it loads no scripts from Vedika.
+
+= Terms and privacy =
+
+This service is provided by Vedika Intelligence:
+
 * Terms of Service: https://vedika.io/terms
 * Privacy Policy: https://vedika.io/privacy
 
@@ -87,7 +100,7 @@ No. The plugin works without a key using sandbox endpoints that return sample da
 
 = What plans are available? =
 
-Vedika API offers Starter ($12/mo), Professional ($60/mo), Business ($120/mo), and Enterprise ($240/mo) plans. Each includes wallet credits for API calls. Visit [vedika.io/pricing](https://vedika.io/pricing) for details.
+See [vedika.io/pricing](https://vedika.io/pricing) for current plans and API usage charges. Sandbox sample data is intended for integration testing, not live calculations.
 
 = Does the plugin slow down my site? =
 
@@ -116,6 +129,25 @@ Yes. The plugin uses clean, prefixed CSS with no !important overrides. It is des
 
 == Changelog ==
 
+= 1.0.3 =
+* Show API usage on the settings page again (queries in the last 30 days and wallet balance).
+* Read current API responses for tarot and panchang.
+* Connect the birth chart, compatibility and numerology forms to their buttons and display the returned results.
+* Load each sign when a visitor selects its horoscope tab, and show only the selected sign.
+* Let a visitor open all twelve signs within a minute.
+* Show the numerology numbers the API returns.
+* Security update.
+* With an API key, the plugin makes at most 1,000 API requests a day (change it with the `vedika_daily_request_limit` filter).
+
+= 1.0.2 =
+* Public "Powered by Vedika AI" credits now require an explicit administrator opt-in and default to hidden on new and existing installations.
+* The same consent setting applies to shortcodes, Gutenberg blocks, and sidebar widgets. It can be turned off again without disabling any feature.
+* Escape values and theme wrappers at output while preserving interactive forms.
+* Use WordPress automatic loading of directory language packs.
+
+= 1.0.1 =
+* The API key is now sent as an Authorization: Bearer header instead of x-api-key.
+
 = 1.0.0 =
 * Initial release
 * 7 shortcodes: horoscope, horoscope_all, tarot, panchang, birth_chart, compatibility, numerology
@@ -128,6 +160,9 @@ Yes. The plugin uses clean, prefixed CSS with no !important overrides. It is des
 * Sandbox fallback (no API key required)
 
 == Upgrade Notice ==
+
+= 1.0.3 =
+Security update. Also displays results correctly with current Vedika API responses.
 
 = 1.0.0 =
 Initial release. Install and start adding astrology features to your site.

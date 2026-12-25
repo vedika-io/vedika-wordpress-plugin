@@ -2,7 +2,7 @@
     "$schema": "https://schemas.wp.org/trunk/block.json",
     "apiVersion": 3,
     "name": "vedika/horoscope",
-    "version": "1.0.0",
+    "version": "1.0.3",
     "title": "Vedika Daily Horoscope",
     "category": "widgets",
     "icon": "star-filled",
